@@ -27,8 +27,10 @@ async function update() {
     check()
   })
   if(!sw.controller) await new Promise(resolve=>sw.addEventListener('controllerchange',resolve,{once:true}))
-  const module=await fetch('./static/js/ask.js',{cache:'no-store'})
-  if(!module.ok || !(await module.text()).includes('modelInfo')) throw Error('Old version')
+  const engine=await fetch('./wllama.wasm',{cache:'no-store'})
+  if(!engine.ok || !WebAssembly.validate(await engine.arrayBuffer())) throw Error('Unsupported AI engine')
+  const ui=await fetch('./static/js/ask.js',{cache:'no-store'})
+  if(!ui.ok || !(await ui.text()).includes('modelState')) throw Error('Old version')
   location.replace('./#ask')
 }
 try {

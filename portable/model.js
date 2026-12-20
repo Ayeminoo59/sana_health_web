@@ -169,11 +169,12 @@ export async function start(progress, signal, file, allowDownload=true) {
   try {
     engine = new Wllama({'single-thread/wllama.wasm':new URL('./wllama.wasm', location.href).href},
       {logger:{debug(){}, log(){}, warn(){}, error(){}}})
-    await engine.loadModel([modelStream(model)], {n_threads:1, n_ctx:768, n_batch:32})
+    await engine.loadModel([modelStream(model)], {n_threads:1, n_ctx:768, n_batch:64})
     llm = engine
     return name
-  } catch {
+  } catch(error) {
     if(engine) await engine.exit().catch(()=>{})
+    if(/Memory64|WebAssembly.Module|CompileError/i.test(String(error))) throw Error('wasm')
     throw Error('runtime')
   }
 }
