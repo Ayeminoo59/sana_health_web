@@ -6,9 +6,13 @@ Run `npm ci --prefix portable` once. Run `node portable/build.mjs` after
 editing the shared files. This builds the local app and creates the guide
 index in `portable/corpus.json`. Restart FastAPI to load the new index.
 
-Use `node portable/build.mjs --pages` to build the static app. Publish only
-the contents of `portable/pages/` on the `gh-pages` branch. Keep the model,
-database and private keys out of Git.
+Follow the [Pages setup](README.md#cloud-setup) to build the static app.
+Include the [22 model parts](README.md#install) in `portable/pages/weights-v1/`
+when publishing to `gh-pages`. Keep the full model file, database and private
+keys out of Git.
+
+See the [December fixes](docs/2026-12-20-fixes.md) for the Safari startup
+error and the steps to test an interrupted download.
 
 ## Trace a question
 

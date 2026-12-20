@@ -13,7 +13,9 @@ I started Sana in March 2026 with a question. What can a phone still do when the
 | Data | Question and language go to the server | The question stays on the device |
 | Fallback | Local guide search | Local guide search |
 
-Try **Heartburn before bed** in either mode. [Follow the request](docs/design/README.md#follow-one-example) from the first match to the source link. The [retrieval check](docs/design/README.md#what-i-tested) includes two false alarms and the inputs that caused them.
+Try **Heartburn before bed** in either mode. [Follow the request](docs/design/README.md#follow-one-example) from the first match to the source link. The [retrieval check](docs/design/README.md#what-i-tested) covers 20 examples.
+
+[20 December 2026 fixes](docs/2026-12-20-fixes.md) covers Safari startup, interrupted downloads, missing search results and two false warnings.
 
 <details>
 <summary>Original system design · March 2026</summary>
