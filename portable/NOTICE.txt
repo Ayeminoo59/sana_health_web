@@ -1,0 +1,5 @@
+SmolLM2-135M-Instruct by Hugging Face (Apache License 2.0)
+https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct
+Q4_0 GGUF by bartowski
+https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf
+Sana splits this file into numbered parts. Joining them restores the original file.

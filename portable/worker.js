@@ -1,5 +1,5 @@
 self.addEventListener('install', event => event.waitUntil(
-  caches.open(version).then(cache => cache.addAll(assets))
+  caches.open(version).then(cache => cache.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:"reload"}))))
 ))
 self.addEventListener('activate', event => event.waitUntil((async()=>{
   for(const name of await caches.keys())

@@ -1,10 +1,11 @@
+import {normalize,urgent} from './retrieve.js'
 import {api as serverApi} from './client.js'
 import {deviceApi, install} from './device.js'
 import {showAssistant} from './ask.js'
 
 const portable = document.documentElement.hasAttribute('data-portable')
 const api = portable ? deviceApi : serverApi
-import {topics} from './guides.js'
+import {topics, sourceUrl} from './guides.js'
 import {icon} from './icons.js'
 
 const $ = id => document.getElementById(id)
@@ -14,7 +15,7 @@ const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;'
 let en = localStorage.getItem('sana.language') === 'en'
 let user, records = [], offset = 0, timer, pending, busy = false
 const t = (mm,eng) => en ? eng : mm
-const name = code => topics[codes.indexOf(code)]?.[Number(en)] ?? t('အခြား','Other')
+const name = code => code==='other' ? t('အခြား','Other') : topics[codes.indexOf(code)][Number(en)]
 const severity = i => (en ? ['','Mild','Moderate','Severe'] : ['','အနည်းငယ်','အသင့်အတင့်','ပြင်းထန်'])[i]
 const page = () => (portable ? ['diary','guides','ask'] : ['diary','guides']).includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home'
 const now = () => new Date(Date.now()+offset+390*60000).toISOString().slice(0,16)
@@ -107,13 +108,13 @@ function guides() {
     ${warning()}<div id="results" class="guideGrid"></div>`
 }
 function search() {
-  const q = $('query').value.trim()
-  const risk = /သွေး|မည်း|မဲ|ပြင်း|အရမ်း|အလွန်|အသက်ရှ|အစိမ်း|ရင်ဘတ်|မသွား|မရဘူး|ရုတ်တရက်|blood|black|severe|sudden|breath|green|chest|cannot|can't/i.test(q)
+  const q = normalize($('query').value)
+  const risk = urgent.test(q)
   $('results').innerHTML = risk ? t('ဆေးဘက်ဆိုင်ရာအကူအညီ အမြန်ရယူပါ။','Seek prompt medical help.') :
     topics.map((topic,i)=>!q || topic[2].test(q) || topic[0].includes(q) || topic[1].toLowerCase().includes(q.toLowerCase()) ?
-    `<article><h2>${badge(codes[i])}${name(codes[i])}</h2><p>${topic[3+Number(en)]}</p>
-    <div class="row"><a href="https://www.nhs.uk/${topic[5]}/" target="_blank" rel="noreferrer">NHS ↗</a>
-    <button class="link" data-act="add" data-code="${codes[i]}">${icon('plus')}${t('မှတ်မယ်','Log symptom')}</button></div></article>`:'').join('') ||
+    `<article><h2>${badge(codes[i]||'other')}${topic[Number(en)]}</h2><p>${topic[3+Number(en)]}</p>
+    <div class="row"><a href="${sourceUrl(topic[5])}" target="_blank" rel="noreferrer">NHS ↗</a>
+    <button class="link" data-act="add" data-code="${codes[i]||'other'}">${icon('plus')}${t('မှတ်မယ်','Log symptom')}</button></div></article>`:'').join('') ||
     t('ရှာမတွေ့ပါ။ စိုးရိမ်ရင် ဆရာဝန်နဲ့ တိုင်ပင်ပါ။','No matching guide. Consult a clinician if concerned.')
 }
 function render() {

@@ -19,7 +19,7 @@ checks the request. Try this while the Mac app is running.
 curl http://127.0.0.1:5387/api/ask -H 'Content-Type: application/json' -d '{"language":"en","question":"What helps with heartburn at night?"}'
 ```
 
-The search uses small vectors for five topics and six common question types.
+The search uses small vectors for eight topics and six common question types.
 The words and weights are in [retrieve.js](sana/static/js/retrieve.js).
 This is a fixed vocabulary. Questions with other wording may have no match.
 

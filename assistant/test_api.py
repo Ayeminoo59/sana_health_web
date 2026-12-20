@@ -14,6 +14,14 @@ class AskTests(unittest.TestCase):
     def ask(self, question, language="en"):
         return self.client.post("/api/ask", json={"question": question, "language": language})
 
+    @patch("assistant.api.generate", side_effect=lambda text, rows: rows[0])
+    def test_burmese_variants(self, model):
+        for text, topic in [("၀မ်းပျော့", 7), ("ဝမ်း ပျော့", 7), ("အစာမကျေ", 6),
+                            ("အစာမကြေ", 6), ("ဗိုက်ပွ", 5), ("ဝမ်းလျော", 1)]:
+            with self.subTest(text=text):
+                self.assertEqual(self.ask(text, "my").json()["id"] // 10, topic)
+        self.assertEqual(self.ask("၀မ်းပျော့ သွေးပါ", "my").json()["kind"], "urgent")
+
     def test_search(self):
         for text in ("heartburn at night", "ညဘက် ရင်ပူတယ်"):
             self.assertEqual([p["id"] for p in search(text)], [41])
@@ -21,7 +29,7 @@ class AskTests(unittest.TestCase):
 
     @patch("assistant.api.generate")
     def test_skip_model(self, model):
-        for text in ("bloody vomit", "သွေးအန်တယ်", "severe abdominal pain"):
+        for text in ("green vomit", "အန်တာ အစိမ်းရောင်", "bloody vomit", "သွေးအန်တယ်", "severe abdominal pain"):
             self.assertEqual(self.ask(text).json()["kind"], "urgent")
         for text in ("weather", "heartburn medication", "my baby has diarrhea"):
             self.assertEqual(self.ask(text).json()["kind"], "outside")

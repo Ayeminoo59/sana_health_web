@@ -4,12 +4,12 @@
 
 [Try Sana](https://ayeminoo59.github.io/sana_health_web/#ask) · [Watch the original presentation](https://youtu.be/2a2RjCqdXok) · [Explore the system design](docs/design/README.md) · [View my portfolio](https://ayeminoo59.github.io/)
 
-I started Sana in March 2026 with a question. What can a phone still do when the server is out of reach? The diary and five adult health guides work locally. In **Ask Sana**, the user chooses where a question is processed.
+I started Sana in March 2026 with a question. What can a phone still do when the server is out of reach? The diary and eight adult health guides work locally. In **Ask Sana**, the user chooses where a question is processed.
 
 | | Online | Offline |
 | --- | --- | --- |
 | Search | FastAPI and Qdrant on Render | Local vectors in JavaScript |
-| Model | SmolLM2 135M on the server | Optional SmolLM2 360M in the browser |
+| Model | SmolLM2 135M on the server | Optional SmolLM2 135M in the browser |
 | Data | Question and language go to the server | The question stays on the device |
 | Fallback | Local guide search | Local guide search |
 
@@ -39,10 +39,15 @@ Open the link in a browser and install the app before you start a diary.
 
 Open the installed app online once. The diary and guides work offline after
 the first load. In **Ask Sana**, choose **Download AI** to save SmolLM2
-(271 MB) for offline use. This needs enough free storage and memory. If the
+(92 MB) for offline use. This needs enough free storage and memory. If the
 model fails to load, the screen shows guide search instead.
 
-Offline mode downloads the optional model from Hugging Face.
+The app saves 22 parts from GitHub Pages. If a download stops, tap **Download AI**
+again. The app checks each part and skips those already saved.
+To publish the model, download the [Q4_0 file](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf)
+and run `python3 portable/pack_model.py path/to/model.gguf` before publishing
+`portable/pages`. The app only fetches the parts on request.
+
 The diary stays in IndexedDB without encryption. Anyone using the same browser
 profile may see it. Clearing site data can remove entries and the saved model.
 Each device and site has its own data. Use **Print / PDF** to keep a copy.
@@ -118,6 +123,9 @@ See the [file map](FOLDER_STRUCTURE.md) and [developer notes](FOLDER_GUIDE.md).
 
 The guide summaries draw on NHS pages about [stomach pain](https://www.nhs.uk/symptoms/stomach-ache/),
 [diarrhoea and vomiting](https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/),
-[constipation](https://www.nhs.uk/conditions/constipation/) and
+[constipation](https://www.nhs.uk/conditions/constipation/),
+[bloating](https://www.nhs.uk/symptoms/bloating/),
+[indigestion](https://www.nhs.uk/conditions/indigestion/),
+[stool consistency](https://www.plymouthhospitals.nhs.uk/display-pil/pil-loss-of-bowel-motions-in-adults-4092/) and
 [heartburn](https://www.nhs.uk/conditions/heartburn-and-acid-reflux/).
-The model is [SmolLM2 360M Instruct](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF).
+The model is [SmolLM2 135M Instruct](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF).

@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import re
+import unicodedata
 from threading import BoundedSemaphore
 from typing import Literal
 
@@ -96,7 +97,11 @@ def generate(text, rows):
 @app.post("/api/ask")
 def ask(body: Question, response: Response):
     response.headers["Cache-Control"] = "no-store"
-    q = body.question
+    q = unicodedata.normalize("NFC", body.question)
+    q = re.sub(r"[\u200b-\u200d\ufeff]", "", q)
+    q = re.sub(r"([\u1000-\u109f])\s+(?=[\u1000-\u109f])", r"\1", q)
+    q = re.sub("၀(?=မ်း)", "ဝ", q)
+    q = " ".join(q.split())
     if re.search(DATA["urgent"], q, re.I):
         return {"kind": "urgent"}
     if re.search(DATA["excluded"], q, re.I):

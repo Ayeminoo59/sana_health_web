@@ -1,58 +1,169 @@
 import { Wllama } from '@wllama/wllama'
 
-const url = 'https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf'
-const digest = '2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2'
-const bytes = 270590880
-const key = 'sana-model-' + digest
+const base = document.documentElement.hasAttribute('data-server')
+  ? 'https://ayeminoo59.github.io/sana_health_web/weights-v1/'
+  : new URL('./weights-v1/',location.href).href
+const key = 'sana-model-135m-q40-v1'
+const oldKey = 'sana-model-2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2'
+const oldUrl = 'https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf'
+const size = 91893088
+const step = 4 * 1024 * 1024
+const hashes = [
+  "0cfc21d80a50f8842d4575c18ff5561a55759f88d3a0968a9a05c20e58b1d499",
+  "8723ad2051cadd0db36c338a63406074b4c2ea2f6789053a76a16f05cc8c37db",
+  "b651937a5881fcbcffba6a70272affcf67bdfbefe03bd721537344eaddcfdd2b",
+  "ee798d43b0d47e0c2763f356077a0c98e1c9da57c73b6178e36575039f51aae7",
+  "7f933f7f3bf47333b637097dc613e88302badae234089b8bed683b2f85f63333",
+  "2372007167bcdf7466311fd8d9eca0ddea2ccc55c66ccbc97361a2cebd0c448b",
+  "083ba40a2ad815999cef38f531d8a767810996aa18008e31bdb38c047f1632c4",
+  "32617e81c451b77d5d1ed34995789fa4284d1d488108728a1439f393baaa7c4c",
+  "3d70c9234d7d0e9251a9fc1e2c115478f776ae27db8d6f508c7777ad321f7c9e",
+  "b7364508e50cea6dd9ea91ecba705e409da8e3da6e69c3b40bc9fae026961f52",
+  "fa8ff7aa3317e8dd00f5e04b52803485e915c8c0d1671b0eb17f9d2d528b6dd3",
+  "09fba5cfc2614294558ac796cf353a6faa84e9d26207fb4c6265a6f21e061b40",
+  "813fe2e8b954cff1bd786b7f92ccd92aaf17ffc0072903844a903f28cdc9de32",
+  "4592d43405851dc7ade27404cab58c581606185a82c7ecf67046d095f8f0477d",
+  "aaa5a2433f776699c363123d86a34f539609e3e4d30c85c8da701f4fbc56c009",
+  "e27f7d2b93f1b8613096745d3e078ee0695f66bd526fe267ebfe506d74aad257",
+  "0715723813796ce04d2d18a0acd2748b5d7bdf405333c0ce3e3b66d9dc4d3cbe",
+  "58c97a85ffa635c30b19ea7dcc1f1e9b96cce14be906c001927609aef1e64820",
+  "47dbcfc266346ce3463885292a3793105e8981d544a180ba124feec7d01adbe7",
+  "6e3570ba2be66ea8d90b3dc0d5dbca7c178d25895eaebb09b938c4a17e0b1fd6",
+  "388dd01306056c8312e94b94c953692ff0bb9363e8dc29b628d8d4d868b032bd",
+  "67b223a75dacd330fc21c90f5638dc4c22e2b7b4e42ea8ad19b0afdacdf494bb"
+]
+const part = i=>base+String(i).padStart(2,'0')+'.bin'
 let llm
 
+// Read small slices to keep WebKit from buffering the entire model.
+function modelStream(blob) {
+  return {size:blob.size, stream(){
+    let cursor=0
+    return new ReadableStream({async pull(controller){
+      if(cursor>=blob.size) return controller.close()
+      const bytes=await blob.slice(cursor,cursor+262144).arrayBuffer()
+      cursor+=bytes.byteLength
+      controller.enqueue(new Uint8Array(bytes))
+    }})
+  }}
+}
+
+async function storage() {
+  try {return await caches.open(key)}
+  catch {throw Error('storage')}
+}
+
 export async function saved() {
-  return Boolean(await (await caches.open(key)).match(url))
+  const cache = await storage()
+  if(await caches.has(oldKey) && await (await caches.open(oldKey)).match(oldUrl)) return '360M'
+  const keys = new Set((await cache.keys()).map(r=>r.url))
+  return hashes.every((_,i)=>keys.has(part(i))) ? '135M' : null
 }
 
 export async function unload() {
   const current = llm
   llm = null
-  if (current) await current.exit()
+  if(current) await current.exit()
 }
 
 export async function remove() {
   await unload()
   await caches.delete(key)
+  await caches.delete(oldKey)
 }
 
-export async function start(progress, signal) {
-  if (llm) return
-  const cache = await caches.open(key)
-  let response = await cache.match(url)
-  if (!response) {
-    const download = await fetch(url, {signal, credentials:'omit', referrerPolicy:'no-referrer'})
-    if (!download.ok) throw Error('download')
-    const reader = download.body.getReader()
-    const data = new Uint8Array(bytes)
-    let pos = 0
-    for (;;) {
-      const {done, value} = await reader.read()
-      if (done) break
-      data.set(value, pos)
-      pos += value.length
-      progress(Math.floor(100 * pos / bytes))
+async function valid(blob,i) {
+  if(blob.size!==Math.min(step,size-i*step)) return false
+  const hash = await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
+  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')===hashes[i]
+}
+
+async function download(i,signal,update) {
+  const start=i*step, end=Math.min(size,start+step)
+  for(let attempt=0;attempt<3;attempt++){
+    const ctrl=new AbortController()
+    const stop=()=>ctrl.abort()
+    signal.addEventListener('abort',stop,{once:true})
+    let timer
+    const reset=()=>{clearTimeout(timer);timer=setTimeout(stop,45000)}
+    try {
+      if(signal.aborted) throw new DOMException('Cancelled','AbortError')
+      reset()
+      const res=await fetch(part(i),{signal:ctrl.signal,
+        cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
+      if(res.status!==200) {
+        await res.body?.cancel()
+        throw Error('network')
+      }
+      const reader=res.body.getReader()
+      const pieces=[]
+      let count=0
+      while(true) {
+        const {value,done}=await reader.read()
+        if(done) break
+        reset()
+        count+=value.length
+        if(count>end-start) {await reader.cancel();throw Error('integrity')}
+        pieces.push(value)
+        update(start+count)
+      }
+      const blob=new Blob(pieces)
+      if(!await valid(blob,i)) throw Error('integrity')
+      return blob
+    } catch(err) {
+      if(signal.aborted) throw new DOMException('Cancelled','AbortError')
+      if(attempt===2) throw Error(err.message==='integrity'?'integrity':'network')
+    } finally {
+      clearTimeout(timer)
+      signal.removeEventListener('abort',stop)
     }
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
-    if (pos !== bytes || Array.from(hash, b => b.toString(16).padStart(2,'0')).join('') !== digest)
-      throw Error('model integrity')
-    await cache.put(url, new Response(data))
-    response = await cache.match(url)
   }
+}
+
+async function prepare(progress,signal,file,allowDownload) {
+  const cache=await storage()
+  if(file && file.size!==size) throw Error('integrity')
+  if(!file && await caches.has(oldKey)) {
+    const old=await (await caches.open(oldKey)).match(oldUrl)
+    if(old) return [await old.blob(),'360M']
+  }
+  const pieces=[]
+  const update=n=>progress(Math.min(99,Math.floor(100*n/size)))
+  for(let i=0;i<hashes.length;i++){
+    if(signal.aborted) throw new DOMException('Cancelled','AbortError')
+    const cached=await cache.match(part(i))
+    let blob=cached && await cached.blob()
+    if(!blob || !await valid(blob,i)){
+      if(!allowDownload && !file) throw Error('integrity')
+      if(file){
+        blob=file.slice(i*step,(i+1)*step)
+        if(!await valid(blob,i)) throw Error('integrity')
+      } else blob=await download(i,signal,update)
+      try {await cache.put(part(i),new Response(blob))}
+      catch {throw Error('storage')}
+    }
+    pieces.push(blob)
+    update((i+1)*step)
+  }
+  return [new Blob(pieces),'135M']
+}
+
+export async function start(progress, signal, file, allowDownload=true) {
+  if(llm) return saved()
+  if(!window.isSecureContext || !window.crypto?.subtle || !window.WebAssembly) throw Error('unsupported')
+  const [model,name]=await prepare(progress,signal,file,allowDownload)
+  if(signal.aborted) throw new DOMException('Cancelled','AbortError')
   progress(100)
-  const engine = new Wllama({'single-thread/wllama.wasm':new URL('./wllama.wasm', location.href).href},
-    {logger:{debug(){}, log(){}, warn(){}, error(){}}})
+  let engine
   try {
-    await engine.loadModel([await response.blob()], {n_threads:1, n_ctx:1024, n_batch:64})
+    engine = new Wllama({'single-thread/wllama.wasm':new URL('./wllama.wasm', location.href).href},
+      {logger:{debug(){}, log(){}, warn(){}, error(){}}})
+    await engine.loadModel([modelStream(model)], {n_threads:1, n_ctx:768, n_batch:32})
     llm = engine
-  } catch (e) {
-    await engine.exit().catch(()=>{})
-    throw e
+    return name
+  } catch {
+    if(engine) await engine.exit().catch(()=>{})
+    throw Error('runtime')
   }
 }
 
