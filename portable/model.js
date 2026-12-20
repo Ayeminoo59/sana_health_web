@@ -36,13 +36,16 @@ const part = i=>base+String(i).padStart(2,'0')+'.bin'
 let llm
 
 // Read small slices to keep WebKit from buffering the entire model.
-function modelStream(blob) {
-  return {size:blob.size, stream(){
-    let cursor=0
+function modelStream(parts) {
+  return {size:parts.reduce((n,part)=>n+part.size,0), stream(){
+    let index=0, cursor=0
     return new ReadableStream({async pull(controller){
-      if(cursor>=blob.size) return controller.close()
+      if(index===parts.length) return controller.close()
+      const blob=parts[index]
       const bytes=await blob.slice(cursor,cursor+262144).arrayBuffer()
+      if(!bytes.byteLength) throw Error('integrity')
       cursor+=bytes.byteLength
+      if(cursor===blob.size) {index++;cursor=0}
       controller.enqueue(new Uint8Array(bytes))
     }})
   }}
@@ -53,11 +56,16 @@ async function storage() {
   catch {throw Error('storage')}
 }
 
-export async function saved() {
+export async function inventory() {
   const cache = await storage()
-  if(await caches.has(oldKey) && await (await caches.open(oldKey)).match(oldUrl)) return '360M'
+  if(await caches.has(oldKey) && await (await caches.open(oldKey)).match(oldUrl)) return {name:'360M',count:1,total:1}
   const keys = new Set((await cache.keys()).map(r=>r.url))
-  return hashes.every((_,i)=>keys.has(part(i))) ? '135M' : null
+  const count=hashes.filter((_,i)=>keys.has(part(i))).length
+  return {name:count===hashes.length?'135M':'',count,total:hashes.length}
+}
+
+export async function saved() {
+  return (await inventory()).name || null
 }
 
 export async function unload() {
@@ -125,7 +133,7 @@ async function prepare(progress,signal,file,allowDownload) {
   if(file && file.size!==size) throw Error('integrity')
   if(!file && await caches.has(oldKey)) {
     const old=await (await caches.open(oldKey)).match(oldUrl)
-    if(old) return [await old.blob(),'360M']
+    if(old) return [[await old.blob()],'360M']
   }
   const pieces=[]
   const update=n=>progress(Math.min(99,Math.floor(100*n/size)))
@@ -134,7 +142,10 @@ async function prepare(progress,signal,file,allowDownload) {
     const cached=await cache.match(part(i))
     let blob=cached && await cached.blob()
     if(!blob || !await valid(blob,i)){
-      if(!allowDownload && !file) throw Error('integrity')
+      if(!allowDownload && !file) {
+        if(cached) await cache.delete(part(i))
+        throw Error('integrity')
+      }
       if(file){
         blob=file.slice(i*step,(i+1)*step)
         if(!await valid(blob,i)) throw Error('integrity')
@@ -145,7 +156,7 @@ async function prepare(progress,signal,file,allowDownload) {
     pieces.push(blob)
     update((i+1)*step)
   }
-  return [new Blob(pieces),'135M']
+  return [pieces,'135M']
 }
 
 export async function start(progress, signal, file, allowDownload=true) {

@@ -40,10 +40,12 @@ Open the link in a browser and install the app before you start a diary.
 Open the installed app online once. The diary and guides work offline after
 the first load. In **Ask Sana**, choose **Download AI** to save SmolLM2
 (92 MB) for offline use. This needs enough free storage and memory. If the
-model fails to load, the screen shows guide search instead.
+model is saved but cannot start, choose **Start saved AI**. This reads the
+files on your device without downloading them again. **Saved · AI ready**
+means you can ask questions offline.
 
-The app saves 22 parts from GitHub Pages. If a download stops, tap **Download AI**
-again. The app checks each part and skips those already saved.
+The app saves 22 parts from GitHub Pages. If a download stops, choose
+**Resume download**. The app checks each part and skips those already saved.
 To publish the model, download the [Q4_0 file](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf)
 and run `python3 portable/pack_model.py path/to/model.gguf` before publishing
 `portable/pages`. The app only fetches the parts on request.

@@ -2,7 +2,7 @@ import {retrieve,passages,normalize} from './retrieve.js'
 import {topics} from './guides.js'
 
 let engine, loading, active=false, running=false, controller
-let progress = 0, modelName='', failure=''
+let progress = 0, modelName='', failure='', parts=0, total=0, checking=false, unknown=false
 const localModel = ()=>import('../../model.js')
 
 export function showAssistant({t,en,warning,esc,icon}) {
@@ -37,9 +37,11 @@ export function showAssistant({t,en,warning,esc,icon}) {
     <div class="support">
       <article><h2>${icon('lock')}${t('စက်ပေါ်က AI','On-device AI')}</h2>
       <p>${t('အင်တာနက်မရှိချိန်မှာ လမ်းညွှန်ထဲက အဖြေကို ရွေးပေးဖို့ SmolLM2 ကို သုံးနိုင်ပါတယ်။ Model မရှိလည်း လမ်းညွှန်တွေ ဖတ်နိုင်ပါတယ်။','SmolLM2 can select an answer offline. You can read all eight guides without downloading it.')}</p>
+      <strong id="modelState" role="status"></strong>
       <small id="modelInfo"></small>
       <button id="model" class="wide"></button><small id="modelStatus" role="status"></small>
-      <button id="resetModel" hidden>${t('AI model ဖျက်မယ်','Remove saved model')}</button>
+      <details id="modelSettings" hidden><summary>${t('သိမ်းထားတဲ့ဖိုင် စီမံရန်','Manage saved files')}</summary>
+      <button id="resetModel">${t('AI model ဖျက်မယ်','Remove saved model')}</button></details>
       </article>
       ${warning()}
       <small>${t('လက္ခဏာအားလုံးကို မသိနိုင်ပါ။ ရောဂါရှာဖွေခြင်းနဲ့ ဆေးညွှန်းပေးခြင်း မပြုပါ။','This tool can miss warning signs. It cannot diagnose or prescribe treatment.')}</small>
@@ -50,13 +52,15 @@ export function showAssistant({t,en,warning,esc,icon}) {
   const status = document.getElementById('modelStatus')
   const toggle = document.getElementById('model')
   const reset = document.getElementById('resetModel')
+  const state = document.getElementById('modelState')
+  const settings = document.getElementById('modelSettings')
   const mode = document.getElementById('mode')
   const on = document.getElementById('online')
   const off = document.getElementById('offline')
   const privacy = document.getElementById('privacy')
   const label = ()=> {
-    on.disabled = !endpoint || running || Boolean(loading)
-    off.disabled = running || Boolean(loading)
+    on.disabled = !endpoint || running || checking || Boolean(loading)
+    off.disabled = running || checking || Boolean(loading)
     on.setAttribute('aria-pressed',String(online))
     off.setAttribute('aria-pressed',String(!online))
     privacy.textContent = online ?
@@ -65,17 +69,39 @@ export function showAssistant({t,en,warning,esc,icon}) {
     if(!endpoint) privacy.textContent+=' '+t('Online server မချိတ်ရသေးပါ။','Online service is not connected.')
     toggle.closest('article').hidden=online
     document.getElementById('modelInfo').textContent=modelName==='360M'?'SmolLM2 360M · 271 MB':'SmolLM2 135M · 92 MB'
-    status.textContent=active?t('အင်တာနက်မရှိဘဲ AI သုံးနိုင်ပါပြီ။','Ready for offline questions.'):loading?t('ဒီစာမျက်နှာကို ဖွင့်ထားပါ။','Keep this page open.') : failure
+    const saved=Boolean(modelName)
+    const opening=loading && (saved || progress===100)
+    state.textContent = checking ? t('ဖိုင် စစ်နေပါတယ်…','Checking saved files…')
+      : unknown ? t('ဖိုင် စစ်မရသေးပါ','File status unknown')
+      : active ? t('✓ သိမ်းပြီးပါပြီ · AI သုံးနိုင်ပါပြီ','✓ Saved · AI ready')
+      : saved || opening ? t('✓ ဒီစက်မှာ သိမ်းပြီးပါပြီ','✓ Saved on this device')
+      : loading ? t('ဒေါင်းနေပါတယ်','Downloading')
+      : parts ? t('တစ်စိတ်တစ်ပိုင်း သိမ်းထားပါတယ်','Partly saved')+' · '+parts+'/'+total
+      : t('ဒီစက်မှာ မသိမ်းရသေးပါ','Not saved on this device')
+    state.dataset.saved=String(saved || Boolean(opening))
+    status.textContent=active ? t('အင်တာနက်မလိုဘဲ မေးနိုင်ပါပြီ။','Ask questions without internet.')
+      : opening ? t('သိမ်းထားတဲ့ဖိုင်နဲ့ AI ဖွင့်နေပါတယ်…','Starting AI from saved files…')
+      : loading ? t('ဒီစာမျက်နှာကို ဖွင့်ထားပါ။','Keep this page open.') : failure
     mode.textContent = online ? 'Online · FastAPI' : active ? 'Offline · SmolLM2' : t('လမ်းညွှန် ရှာရန်','Guide search')
-    toggle.textContent = active ? t('Model ဖျက်မယ်','Remove model') : loading ?
-      (progress===100?t('ပြင်ဆင်နေပါတယ်…','Loading…'):t('ရပ်မယ်','Cancel')+' · '+progress+'%') :
-      t('AI ဒေါင်းလုဒ်လုပ်ရန်','Download AI')
-    reset.hidden=active || Boolean(loading) || !failure || !engine
-    toggle.disabled = Boolean(running || (loading && progress===100))
+    toggle.hidden=Boolean(active || opening || checking)
+    toggle.textContent = loading ? t('ရပ်မယ်','Pause')+' · '+progress+'%'
+      : unknown ? t('ပြန်စစ်မယ်','Check again')
+      : saved ? t('AI ပြန်ဖွင့်မယ်','Start saved AI')
+      : parts ? t('ဆက်ဒေါင်းမယ်','Resume download')
+      : t('AI ဒေါင်းလုဒ်လုပ်ရန်','Download AI')
+    settings.hidden=Boolean(checking || loading || (!parts && !saved))
+    reset.disabled=toggle.disabled=Boolean(running || checking || opening)
     form.querySelector('button').disabled=running
   }
-  label()
-  async function enable(allowDownload=true) {
+  async function readFiles() {
+    engine=await localModel()
+    const files=await engine.inventory()
+    unknown=false
+    modelName=files.name
+    parts=files.count
+    total=files.total
+  }
+  async function enable(allowDownload) {
     if(loading) return loading
     failure=''
     progress=0
@@ -88,41 +114,56 @@ export function showAssistant({t,en,warning,esc,icon}) {
     label()
     try {await loading}
     catch(e) {
+      await readFiles().catch(()=>{unknown=true})
       const messages = {
         storage:t('သိမ်းရန် နေရာလွတ်နဲ့ browser ခွင့်ပြုချက်ကို စစ်ပါ။','Check free space and browser storage permissions.'),
-        integrity:t('ဖိုင်မပြည့်စုံပါ။ ပြန်နှိပ်ပြီး ဆက်ဒေါင်းပါ။','The file is incomplete. Tap Download to repair it.'),
-        network:t('လိုင်းပြတ်သွားပါတယ်။ အင်တာနက်စစ်ပြီး ဆက်ဒေါင်းပါ။','Download interrupted. Reconnect and tap Download to resume.'),
-        runtime:t('ဖိုင်သိမ်းပြီးပါပြီ။ AI ကို ဖွင့်မရပါ။ တခြား tab တွေပိတ်ပြီး ပြန်စမ်းပါ။','Model saved but could not start. Close other tabs and retry.'),
+        integrity:t('ဖိုင်မပြည့်စုံပါ။ ပြန်နှိပ်ပြီး ဆက်ဒေါင်းပါ။','The file is incomplete. Resume to repair it.'),
+        network:t('လိုင်းပြတ်သွားပါတယ်။ အင်တာနက်စစ်ပြီး ဆက်ဒေါင်းပါ။','Download interrupted. Reconnect and resume the download.'),
+        runtime:t('AI မဖွင့်နိုင်သေးပါ။ ထပ်ဒေါင်းစရာ မလိုပါ။ တခြား tab တွေပိတ်ပြီး AI ပြန်ဖွင့်ပါ။','AI could not start. Close other tabs and retry. No download needed.'),
         unsupported:t('နောက်ဆုံးထွက် Safari သို့မဟုတ် Chrome မှာ HTTPS နဲ့ဖွင့်ပါ။','Use an updated Safari or Chrome over HTTPS.')
       }
-      failure=e.name==='AbortError'?t('ရပ်ထားပါတယ်။ ပြန်နှိပ်ပြီး ဆက်ဒေါင်းပါ။','Paused. Tap Download to continue.'):messages[e.message]||t('AI ကို ဖွင့်မရပါ။ လမ်းညွှန်ကို သုံးနိုင်ပါတယ်။','Could not start AI. Guides are still available.')
+      failure=e.name==='AbortError'?t('ရပ်ထားပါတယ်။ ပြန်နှိပ်ပြီး ဆက်ဒေါင်းပါ။','Paused. Resume when ready.'):messages[e.message]||t('AI ကို ဖွင့်မရပါ။ လမ်းညွှန်ကို သုံးနိုင်ပါတယ်။','Could not start AI. Guides are still available.')
     } finally {
       loading=null
       label()
       window.dispatchEvent(new Event('sana-model'))
     }
   }
-  if(loading || running) window.addEventListener('sana-model',label,{once:true})
+  if(loading || running || checking) window.addEventListener('sana-model',label,{once:true})
   reset.onclick=toggle.onclick=async event=>{
     if(loading) {controller.abort();return}
-    status.textContent=''
-    if(active || event.currentTarget===reset) {
+    if(event.currentTarget===reset) {
       if(!confirm(t('ဒီစက်က AI model ကို ဖျက်မလား။','Remove the downloaded model?'))) return
       await engine.remove()
       failure=''
+      unknown=false
       modelName=''
+      parts=0
+      settings.open=false
       active=false
       label()
-    } else await enable()
+    } else if(unknown) await resume()
+    else await enable(!modelName)
   }
-  function resume() {
-    if(online || active || loading || !('caches' in window)) return
-    localModel().then(m=>m.saved()).then(saved=>{
-      if(saved && form.isConnected && !active && !online && !running) enable(false)
-    }).catch(()=>{})
+  async function resume() {
+    if(online || active || loading || checking) return label()
+    checking=true
+    label()
+    try {
+      await readFiles()
+      failure=''
+    } catch {
+      unknown=true
+      failure=t('သိမ်းထားတဲ့ဖိုင် စစ်မရပါ။ Browser ရဲ့ storage ခွင့်ပြုချက်ကို စစ်ပါ။','Cannot check files. Check browser storage permissions.')
+    } finally {
+      checking=false
+      label()
+      window.dispatchEvent(new Event('sana-model'))
+    }
+    if(modelName && !failure && form.isConnected && !online && !running) enable(false)
   }
   function selectMode(value) {
-    if(running || loading || online===value) return
+    if(running || loading || checking || online===value) return
     online=value
     localStorage.setItem('sana.mode',online?'online':'offline')
     result.replaceChildren()
