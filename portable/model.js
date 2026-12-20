@@ -10,9 +10,14 @@ export async function saved() {
   return Boolean(await (await caches.open(key)).match(url))
 }
 
-export async function remove() {
-  if (llm) await llm.exit()
+export async function unload() {
+  const current = llm
   llm = null
+  if (current) await current.exit()
+}
+
+export async function remove() {
+  await unload()
   await caches.delete(key)
 }
 

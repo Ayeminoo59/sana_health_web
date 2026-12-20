@@ -180,3 +180,7 @@ fieldset input:focus-visible+span{outline:2px solid orange}
  [data-portable] .account svg{display:none}
  [data-portable] .brand{font-size:16px}
 }
+.mode-switch{display:flex;gap:4px;padding:4px;background:#eff5f2;border-radius:14px}
+.mode-switch button{flex:1}
+.mode-switch button[aria-pressed=true]{background:var(--green);color:white}
+#privacy{font-size:14px;color:var(--muted);margin:14px 0 18px}

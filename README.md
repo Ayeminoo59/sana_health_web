@@ -43,7 +43,7 @@ The first run installs packages and downloads the model to
 `~/.sana-health/models`. Open [the local app](http://127.0.0.1:5387/).
 Leave the terminal open. Press Ctrl+C to stop both servers.
 
-Ask Sana sends the question and language to FastAPI on this Mac. Qdrant
+In Ask Sana, select **Online** to send the question and language to FastAPI on this Mac. Qdrant
 finds matching guide text. The model can only return a sentence from that
 text. The app checks the reply and shows the source. No diary entries go
 to the model. If you enable the browser model, it handles questions locally.
@@ -51,6 +51,30 @@ to the model. If you enable the browser model, it handles questions locally.
 GitHub Pages serves static files. It does not run FastAPI. The public app
 uses a small search index in the browser and the optional local model.
 The Mac server listens on loopback only. Keep it private.
+
+## Cloud setup
+
+[Open the Render setup](https://render.com/deploy?repo=https://github.com/Ayeminoo59/sana_health_web).
+The [blueprint](render.yaml) requests one free web service in Singapore.
+Check the workspace has no payment method or paid add-ons. Stop if Render
+asks for a card or shows a charge. The server sleeps after idle time.
+[Free service limits](https://render.com/docs/free) apply.
+
+Open the service URL after the build. In **Ask Sana**, choose **Online**.
+Only the question and language go to FastAPI. Do not enter personal details.
+Qdrant runs in memory. SmolLM2 135M runs on the server CPU and picks one
+of the matching passages. The app shows the text and a source link.
+There is no paid model API or separate database service.
+
+Choose **Offline** to keep questions on this device. The app remembers
+your choice. It never switches to Online on its own. The optional offline
+model is separate from the cloud model. If the server is down, the app
+labels the local results as guide search.
+
+To link GitHub Pages to a running service, set `SANA_CLOUD_URL` to its
+verified HTTPS origin without a trailing slash and run
+`node portable/build.mjs --pages`. Publish the files in `portable/pages/`.
+Without that setting, Online is disabled on Pages.
 
 ## Original diary
 

@@ -7,6 +7,7 @@ from typing import Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from qdrant_client import QdrantClient, models
@@ -18,6 +19,20 @@ TOPICS = len({row["topic"] for row in DATA["passages"]})
 MODEL = os.getenv("SANA_LLM", "http://127.0.0.1:5391/completion")
 slots = BoundedSemaphore(1)
 app = FastAPI(title="Sana Health AI", docs_url=None, redoc_url=None)
+CLOUD = os.getenv("SANA_CLOUD_MODEL")
+if CLOUD:
+    from llama_cpp import Llama, LlamaGrammar
+    llm = Llama(model_path=CLOUD, n_ctx=512, n_threads=1, n_batch=32,
+                n_threads_batch=1, n_gpu_layers=0, verbose=False)
+    app.add_middleware(CORSMiddleware, allow_origins=["https://ayeminoo59.github.io"],
+                       allow_methods=["POST"], allow_headers=["Content-Type"])
+
+
+@app.get("/healthz")
+def health():
+    return {"status": "ok", "mode": "cloud" if CLOUD else "local"}
+
+
 db = QdrantClient(":memory:")
 db.create_collection("guides", vectors_config=models.VectorParams(
     size=len(PATTERNS), distance=models.Distance.COSINE))
@@ -50,6 +65,19 @@ def search(text):
 
 def generate(text, rows):
     choices = [p["en"] for p in rows]
+    if CLOUD:
+        # Generate one source ID to keep CPU use low on the free server.
+        options = "\n".join(f"{i}. {line}" for i, line in enumerate(choices))
+        prompt = ("<|im_start|>system\nPick the best answer by number.<|im_end|>\n"
+                  "<|im_start|>user\n" + options + "\nQuestion: " + re.sub("[<>]", "", text)[:75]
+                  + "<|im_end|>\n<|im_start|>assistant\n")
+        grammar = "root ::= " + " | ".join(f'"{i}"' for i in range(len(rows))) + "\n"
+        answer = llm(prompt, max_tokens=1, temperature=0,
+                     grammar=LlamaGrammar.from_string(grammar, verbose=False))
+        choice = answer["choices"][0]["text"]
+        if choice not in {str(i) for i in range(len(rows))}:
+            raise ValueError("Unknown passage")
+        return rows[int(choice)]
     context = "\n".join("- " + s for s in choices)
     prompt = ("<|im_start|>system\nCopy the single best sentence for the question. "
               "Use only the supplied text.<|im_end|>\n<|im_start|>user\n"
@@ -80,7 +108,7 @@ def ask(body: Question, response: Response):
         raise HTTPException(429, "Busy")
     try:
         row = generate(q, rows)
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, StopIteration):
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, StopIteration, RuntimeError, IndexError):
         raise HTTPException(503, "Model unavailable") from None
     finally:
         slots.release()

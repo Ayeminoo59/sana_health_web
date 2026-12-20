@@ -1,0 +1,15 @@
+**
+!portable/
+!portable/*.js
+!portable/*.mjs
+!portable/*.json
+!portable/*.png
+!portable/*.webmanifest
+!portable/index.html
+!sana/
+!sana/static/
+!sana/static/**
+!assistant/
+!assistant/api.py
+!assistant/__init__.py
+!assistant/requirements.txt

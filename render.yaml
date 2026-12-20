@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: sana-health-ai-aye59
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./cloud/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: 'off'
