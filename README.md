@@ -1,8 +1,28 @@
 # Sana Health AI
 
-[Open Sana](https://ayeminoo59.github.io/sana_health_web/) to keep a symptom
-diary and ask about digestive health in Burmese or English. The guides cover
-stomach pain, diarrhoea, vomiting, constipation and heartburn in adults.
+**A Burmese and English guide to digestive health that works with or without a connection.**
+
+[Try Sana](https://ayeminoo59.github.io/sana_health_web/#ask) · [Watch the original presentation](https://youtu.be/2a2RjCqdXok) · [Explore the system design](docs/design/README.md) · [View my portfolio](https://ayeminoo59.github.io/)
+
+I started Sana in March 2026 with a question. What can a phone still do when the server is out of reach? The diary and five adult health guides work locally. In **Ask Sana**, the user chooses where a question is processed.
+
+| | Online | Offline |
+| --- | --- | --- |
+| Search | FastAPI and Qdrant on Render | Local vectors in JavaScript |
+| Model | SmolLM2 135M on the server | Optional SmolLM2 360M in the browser |
+| Data | Question and language go to the server | The question stays on the device |
+| Fallback | Local guide search | Local guide search |
+
+Try **Heartburn before bed** in either mode. [Follow the request](docs/design/README.md#follow-one-example) from the first match to the source link. The [retrieval check](docs/design/README.md#what-i-tested) includes two false alarms and the inputs that caused them.
+
+<details>
+<summary>Original system design · March 2026</summary>
+
+![The original cloud and device design](docs/design/original/workflow.png)
+
+[Read the proposal](docs/design/original/proposal.pdf) · [See what changed](docs/design/README.md#what-changed)
+
+</details>
 
 Use sample data. This is a demo. It cannot diagnose an illness, prescribe
 medicine or rule out an emergency. The warning checks can miss symptoms.
@@ -22,7 +42,7 @@ the first load. In **Ask Sana**, choose **Download AI** to save SmolLM2
 (271 MB) for offline use. This needs enough free storage and memory. If the
 model fails to load, the screen shows guide search instead.
 
-The public app runs in the browser. It gets the model from Hugging Face.
+Offline mode downloads the optional model from Hugging Face.
 The diary stays in IndexedDB without encryption. Anyone using the same browser
 profile may see it. Clearing site data can remove entries and the saved model.
 Each device and site has its own data. Use **Print / PDF** to keep a copy.
@@ -48,8 +68,7 @@ finds matching guide text. The model can only return a sentence from that
 text. The app checks the reply and shows the source. No diary entries go
 to the model. If you enable the browser model, it handles questions locally.
 
-GitHub Pages serves static files. It does not run FastAPI. The public app
-uses a small search index in the browser and the optional local model.
+GitHub Pages serves the public app. Online requests go to a separate FastAPI service on Render.
 The Mac server listens on loopback only. Keep it private.
 
 ## Cloud setup

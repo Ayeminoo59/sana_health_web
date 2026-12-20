@@ -1,0 +1,22 @@
+[
+  ["en","What should I record about stomach pain?",0],
+  ["my","ဗိုက်နာရင် ဘာတွေမှတ်ထားရမလဲ",0],
+  ["en","What should I drink for diarrhoea?",10],
+  ["my","ဝမ်းလျှောရင် ရေသောက်လို့ရလား",10],
+  ["en","How should I drink water when nauseated?",20],
+  ["my","ပျို့တဲ့အခါ ရေဘယ်လိုသောက်ရမလဲ",20],
+  ["en","What foods help with constipation?",30],
+  ["my","ဝမ်းချုပ်ရင် ဘာစားရမလဲ",30],
+  ["en","Heartburn before bed",41],
+  ["my","ညဘက် ရင်ပူရင် ဘာလုပ်ရမလဲ",41],
+  ["en","Vomiting blood","urgent"],
+  ["my","သွေးအန်တယ်","urgent"],
+  ["en","Sudden severe stomach pain","urgent"],
+  ["my","ရုတ်တရက် ဗိုက်အရမ်းနာတယ်","urgent"],
+  ["en","Can you fix my laptop?","outside"],
+  ["my","ဒီနေ့ မိုးရွာမလား","outside"],
+  ["en","Heartburn medication dose","outside"],
+  ["my","ဝမ်းချုပ်ရင် ဘာဆေးသောက်ရမလဲ","outside"],
+  ["en","What colour is green tea?","outside"],
+  ["my","အစိမ်းရောင်ကို English လို ဘယ်လိုခေါ်လဲ","outside"]
+]
