@@ -1,4 +1,9 @@
-import {api} from './client.js'
+import {api as serverApi} from './client.js'
+import {deviceApi, install} from './device.js'
+import {showAssistant} from './ask.js'
+
+const portable = document.documentElement.hasAttribute('data-portable')
+const api = portable ? deviceApi : serverApi
 import {topics} from './guides.js'
 import {icon} from './icons.js'
 
@@ -11,7 +16,7 @@ let user, records = [], offset = 0, timer, pending, busy = false
 const t = (mm,eng) => en ? eng : mm
 const name = code => topics[codes.indexOf(code)]?.[Number(en)] ?? t('အခြား','Other')
 const severity = i => (en ? ['','Mild','Moderate','Severe'] : ['','အနည်းငယ်','အသင့်အတင့်','ပြင်းထန်'])[i]
-const page = () => ['diary','guides'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home'
+const page = () => (portable ? ['diary','guides','ask'] : ['diary','guides']).includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home'
 const now = () => new Date(Date.now()+offset+390*60000).toISOString().slice(0,16)
 function dateLabel(day, options) {
   const d = new Date(day.slice(0,10)+'T12:00:00Z')
@@ -40,6 +45,12 @@ function failure(error) {
     format:t('အမည်နဲ့ စကားဝှက် သတ်မှတ်ချက်ကို စစ်ပါ။','Check the username and password requirements.'),
     limit:t('တစ်မိနစ်စောင့်ပြီး ပြန်စမ်းပါ။','Wait a minute before trying again.'),
     invalid:t('အချက်အလက်တွေ စစ်ပြီး ပြန်စမ်းပါ။','Check your details and try again.')
+  }
+  if(portable) {
+    const msg = t('စက်ထဲမှာ သိမ်းမရပါ။ နေရာလွတ်နဲ့ browser ခွင့်ပြုချက်ကို စစ်ပါ။','Check browser storage and free space.')
+    if(modal.open) $('error').textContent=msg
+    else toast(msg)
+    return
   }
   const msg = messages[error.message] || t('Server ချိတ်မရပါ။ ပြန်စမ်းပါ။','Cannot reach the server. Please try again.')
   if (modal.open) $('error').textContent = msg
@@ -70,6 +81,7 @@ function home() {
     <div class="date">${icon('calendar')}${dateLabel(now(),{weekday:'long',day:'numeric',month:'long'})}</div>
     <h1>${t('ဒီနေ့ နေကောင်းလား။','How are you feeling today?')}</h1>
     <p>${t('အစာအိမ်နဲ့ အူလမ်းကြောင်း ကျန်းမာရေးအတွက် နေ့စဉ် လက္ခဏာတွေကို မှတ်ထားပါ။','Keep track of digestive symptoms and see how your week unfolds.')}</p>${add()}</div></section>
+    ${portable ? `<a class="ask-link" href="#ask">${icon('ask')}<div><b>${t('Sana ကို မေးမယ်','Ask Sana')}</b><small>${t('အစာခြေကျန်းမာရေးအကြောင်း မြန်မာ၊ English နှစ်ဘာသာနဲ့ မေးနိုင်ပါတယ်။','Ask about digestion in Burmese or English. See the source with each answer.')}</small></div>${icon('arrow')}</a>` : ''}
     <div class="row heading"><h2>${t('လက္ခဏာ လမ်းညွှန်','Symptom guides')}</h2><a class="link" href="#guides">${t('အားလုံးကြည့်ရန်','All guides')}${icon('arrow')}</a></div>
     <div class="tiles">${codes.slice(0,5).map(c=>`<button data-act="guide" data-code="${c}">${badge(c)}${name(c)}${icon('next')}</button>`).join('')}</div>
     <div class="columns"><article><div class="row"><h2>${icon('diary')}${t('နောက်ဆုံးမှတ်တမ်းများ','Recent entries')}</h2><a class="link" href="#diary">${t('အားလုံး','View all')}${icon('arrow')}</a></div>${list(records.slice(0,3))}</article>${week()}</div>`
@@ -106,11 +118,13 @@ function search() {
 }
 function render() {
   document.documentElement.lang = en?'en':'my'
-  $('nav').innerHTML = [['home',t('ပင်မ','Home')],['diary',t('မှတ်တမ်း','Diary')],['guides',t('လမ်းညွှန်','Guides')]].map(([k,l])=>
+  $('nav').innerHTML = [['home',t('ပင်မ','Home')],...(portable ? [['ask',t('မေးရန်','Ask Sana')]] : []),['diary',t('မှတ်တမ်း','Diary')],['guides',t('လမ်းညွှန်','Guides')]].map(([k,l])=>
     `<a href="#${k}" class="${page()===k?'active':''}">${icon(k==='guides'?'book':k)}${l}</a>`).join('')
   $('actions').innerHTML = `<button data-act="lang">${icon('globe')}${t('EN','မြန်မာ')}</button>
-    <button class="account" data-act="${user?'account':'login'}">${icon('person')}<span>${user?esc(user):t('ဝင်ရန်','Sign in')}</span></button>`
-  $('app').innerHTML = page()==='diary'?diary():page()==='guides'?guides():home()
+    ${portable ? `<button class="account" data-act="install">${icon("install")}${t("ထည့်ရန်","Install")}</button>` : `<button class="account" data-act="${user?'account':'login'}">${icon('person')}<span>${user?esc(user):t('ဝင်ရန်','Sign in')}</span></button>`}`
+  if(page()==='ask') showAssistant({t,en,warning,esc,icon})
+  else $('app').innerHTML = page()==='diary'?diary():page()==='guides'?guides():home()
+  if(portable && page()==='diary') $('app').insertAdjacentHTML('afterbegin',`<small>${t('စမ်းသပ်မှတ်တမ်းသာ ထည့်ပါ။ ဒီ browser ထဲမှာ စာဝှက်မထားဘဲ သိမ်းပါတယ်။','Use sample data. Entries are saved without encryption in this browser.')}</small>`)
   if(page()==='diary') {
     $('period').onchange = $('filter').onchange = filterDiary
     filterDiary()
@@ -140,6 +154,7 @@ function auth(register) {
 }
 function edit(r={}) {
   popup(r.id?t('မှတ်တမ်းပြင်မယ်','Edit entry'):t('လက္ခဏာ မှတ်မယ်','Log a symptom'),'entry',`
+    ${portable?`<small>${t('စမ်းသပ်မှတ်တမ်းသာ ထည့်ပါ။ ဒီ browser ထဲမှာ စာဝှက်မထားဘဲ သိမ်းပါတယ်။','Use sample data. Saved without encryption in this browser.')}</small>`:''}
     <label>${t('လက္ခဏာ','Symptom')}<select name="symptom">${options(r.symptom)}</select></label>
     <label>${t('ဖြစ်ချိန် (မြန်မာစံတော်ချိန်)','When (Myanmar time)')}<input required name="date" type="datetime-local" value="${r.date||now()}" min="1900-01-01T00:00" max="${now()}"></label>
     <fieldset><legend>${t('ပြင်းထန်မှု','Severity')}</legend>
@@ -154,6 +169,7 @@ function edit(r={}) {
 function action(button) {
   const {act,id,code} = button.dataset
   const item = records.find(r=>r.id===Number(id))
+  if(act==='install') install(t,modal)
   if(act==='lang') {en=!en;localStorage.setItem('sana.language',en?'en':'my');render()}
   if(act==='login'||act==='register') auth(act==='register')
   if(act==='account') popup(esc(user),'logout',`<p>${t('မျှဝေသုံးတဲ့စက်ဆိုရင် သုံးပြီးတိုင်း အကောင့်ထွက်ပါ။','Sign out after using a shared device.')}</p>`,t('အကောင့်ထွက်မယ်','Sign out'))
@@ -209,10 +225,13 @@ modal.addEventListener('submit',async e=>{
 })
 window.addEventListener('hashchange',()=>{if(modal.open)modal.close();render();window.scrollTo(0,0)})
 async function init(){
+  if(portable && 'serviceWorker' in navigator)
+    navigator.serviceWorker.register('./sw.js').catch(()=>toast(t('Offline သုံးရန် မပြင်ဆင်နိုင်ပါ။','Offline setup failed.')))
+
   try {
     session(await api('session'))
     if(user) records=await api('entries')
     render()
-  } catch(err) { $('app').textContent=t('ချိတ်ဆက်မရပါ။ စာမျက်နှာပြန်ဖွင့်ပါ။','Connection failed. Reload to retry.');failure(err) }
+  } catch(err) { if(portable){render();failure(err);return} $('app').textContent=t('ချိတ်ဆက်မရပါ။ စာမျက်နှာပြန်ဖွင့်ပါ။','Connection failed. Reload to retry.');failure(err) }
 }
 init()

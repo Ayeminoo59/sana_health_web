@@ -1,6 +1,39 @@
-# Working on the diary
+# Developer notes
 
-## Trace a save
+## Build the app
+
+Run `npm ci --prefix portable` once. Run `node portable/build.mjs` after
+editing the shared files. This builds the local app and creates the guide
+index in `portable/corpus.json`. Restart FastAPI to load the new index.
+
+Use `node portable/build.mjs --pages` to build the static app. Publish only
+the contents of `portable/pages/` on the `gh-pages` branch. Keep the model,
+database and private keys out of Git.
+
+## Trace a question
+
+The app checks for warning terms before it runs a search. The server also
+checks the request. Try this while the Mac app is running.
+
+```sh
+curl http://127.0.0.1:5387/api/ask -H 'Content-Type: application/json' -d '{"language":"en","question":"What helps with heartburn at night?"}'
+```
+
+The search uses small vectors for five topics and six common question types.
+The words and weights are in [retrieve.js](sana/static/js/retrieve.js).
+This is a fixed vocabulary. Questions with other wording may have no match.
+
+FastAPI builds an in-memory Qdrant collection at startup. It filters by topic
+and ranks passages by cosine similarity. The local model uses a grammar to
+copy a sentence from those results. The browser checks its ID, text and source.
+For Burmese replies, the ID points to the paired Burmese sentence.
+
+On GitHub Pages, the browser scores the same vectors. The optional model picks
+a passage by number. If it fails, the app labels the answer as guide search.
+When editing a guide, keep the sentences in the same order in both languages.
+Update the tags and run the tests before publishing.
+
+## Trace a save in the original Flask app
 
 The entry form in [app.js](sana/static/js/app.js) sends JSON through
 [client.js](sana/static/js/client.js). Flask checks the session token before

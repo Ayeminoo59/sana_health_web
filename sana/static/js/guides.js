@@ -13,5 +13,5 @@ export const topics=[
 'Drink enough water and gradually add fibre from foods such as vegetables and fruit. See a clinician if symptoms persist.','conditions/constipation'],
 ['ရင်ပူ','Heartburn',/ရင်ပူ|လေပူ|အက်ဆစ်|heartburn|reflux|acid/i,
 'တစ်ခါစားရင် နည်းနည်းစီနဲ့ အကြိမ်ရေတိုးစားကြည့်ပါ။ အိပ်ချိန်မတိုင်ခင် ၃ နာရီမှ ၄ နာရီအတွင်း အစာမစားပါနဲ့။ နေ့တိုင်းနီးပါး ရင်ပူရင် ဆရာဝန်ပြပါ။',
-'Try smaller meals more often. Finish eating 3 to 4 hours before bed. See a clinician if you get heartburn most days.','conditions/heartburn']
+'Try smaller meals more often. Finish eating 3 to 4 hours before bed. See a clinician if you get heartburn most days.','conditions/heartburn-and-acid-reflux']
 ]

@@ -1,0 +1,22 @@
+import {build} from 'esbuild'
+import {mkdirSync,copyFileSync,cpSync,writeFileSync,readFileSync,readdirSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {fileURLToPath} from 'node:url'
+process.chdir(fileURLToPath(new URL('.',import.meta.url)))
+const portableOnly = process.argv.includes('--pages')
+const out = portableOnly ? 'pages' : 'dist'
+mkdirSync(out,{recursive:true})
+const runtime = 'node_modules/@wllama/wllama'
+copyFileSync(runtime+'/esm/single-thread/wllama.wasm', out+'/wllama.wasm')
+copyFileSync(runtime+'/LICENCE',out+'/wllama-license.txt')
+await build({absWorkingDir:process.cwd(),entryPoints:['model.js'],bundle:true,format:'esm',minify:true,outfile:out+'/model.js'})
+for (const dir of ['js','css','img']) cpSync('../sana/static/'+dir, out+'/static/'+dir,{recursive:true})
+for (const file of ['index.html','manifest.webmanifest','180.png','192.png','512.png']) copyFileSync(file,out+'/'+file)
+if (!portableOnly) writeFileSync(out+'/index.html',readFileSync('index.html','utf8').replace('data-portable','data-portable data-server'))
+const files = readdirSync(out,{recursive:true,withFileTypes:true}).filter(f=>f.isFile()&&f.name!=='sw.js').map(f=>f.parentPath.slice(out.length+1)+(f.parentPath===out?'':'/')+f.name).sort()
+const worker = readFileSync('worker.js','utf8')
+const hash = createHash('sha256').update(worker)
+for(const f of files) hash.update(f).update(readFileSync(out+'/'+f))
+writeFileSync(out+'/sw.js', 'const version = "sana-shell-'+hash.digest('hex').slice(0,16)+'"\nconst assets = '+JSON.stringify(files)+'\n'+worker)
+const {passages,patterns,urgent,excluded}=await import('../sana/static/js/retrieve.js')
+writeFileSync('corpus.json',JSON.stringify({passages,patterns,urgent:urgent.source,excluded:excluded.source},null,2))

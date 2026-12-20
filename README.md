@@ -1,56 +1,80 @@
-# Sana Health
+# Sana Health AI
 
-Sana Health is a symptom diary for adults, available in Burmese and English.
-You can record when a symptom started, rate its severity, and add a note.
-The home page shows the last seven days. In the diary, filter by symptom or
-time period and use **Print / PDF** to save the entries you want to share.
+[Open Sana](https://ayeminoo59.github.io/sana_health_web/) to keep a symptom
+diary and ask about digestive health in Burmese or English. The guides cover
+stomach pain, diarrhoea, vomiting, constipation and heartburn in adults.
 
-The Flask app and MySQL database run on your Mac. Use fictional entries and
-a test password. Notes are stored in plain text, and the local server uses HTTP.
-Keep it off the public internet.
+Use sample data. This is a demo. It cannot diagnose an illness, prescribe
+medicine or rule out an emergency. The warning checks can miss symptoms.
 
-## Mac မှာ စမ်းသုံးရန်
+## Install
 
-Python 3.11 နဲ့အထက်နဲ့ MySQL Server တင်ထားဖို့ လိုပါတယ်။ MySQL service ကို သီးသန့် ဖွင့်ထားစရာ မလိုပါဘူး။
+Open the link in a browser and install the app before you start a diary.
 
-1. `Start.command` ကို နှစ်ချက်နှိပ်ပါ။ ပထမအကြိမ်မှာ လိုအပ်တဲ့ Python package တွေ ဒေါင်းလုဒ်လုပ်ဖို့ အင်တာနက် လိုပါတယ်။
-2. Terminal မှာ လိပ်စာပေါ်လာရင် [Sana Health](http://127.0.0.1:5080) ကို ဖွင့်ပါ။ သုံးနေတုန်း Terminal ကို ဖွင့်ထားပါ။
-3. အကောင့်ဖွင့်ပြီး စမ်းသပ်မှတ်တမ်းတစ်ခု ထည့်ကြည့်ပါ။ အကောင့်အမည်မှာ အင်္ဂလိပ်စာလုံး၊ ဂဏန်းနဲ့ `_` `.` `-` တွေကို သုံးနိုင်ပါတယ်။ အမည်က ၃ လုံးကနေ ၄၀ အထိ၊ စကားဝှက်က ၈ လုံးကနေ ၁၂၈ လုံးအထိ ဖြစ်ရပါမယ်။
-4. **ကျန်းမာရေးမှတ်တမ်း** မှာ လက္ခဏာအလိုက် ရွေးပြီး **ပုံနှိပ် / PDF** ကို နှိပ်ပါ။ သုံးပြီးရင် Terminal မှာ Control + C နှိပ်ပြီး ဆာဗာပိတ်ပါ။
+| Device | Steps |
+| --- | --- |
+| Android | In Chrome, open the menu and choose Install app or Add to Home screen. |
+| iPhone or iPad | In Safari, tap Share, then Add to Home Screen. Open it as a web app. |
+| Mac | In Safari on macOS Sonoma or later, choose File, then Add to Dock. |
 
-ဖုန်းနဲ့ စမ်းချင်ရင် Mac နဲ့ ဖုန်းကို ယုံကြည်ရတဲ့ Wi-Fi တစ်ခုတည်းမှာ ချိတ်ပါ။ အရင်ဆာဗာကို ပိတ်ပြီး `Phone.command` ကို ဖွင့်ပါ။ Terminal မှာ ပေါ်လာတဲ့ လိပ်စာကို ဖုန်း browser ထဲ ရိုက်ထည့်ပါ။ HTTP သုံးထားလို့ ကိုယ်ရေးအချက်အလက် အစစ်တွေ မထည့်ပါနဲ့။
+Open the installed app online once. The diary and guides work offline after
+the first load. In **Ask Sana**, choose **Download AI** to save SmolLM2
+(271 MB) for offline use. This needs enough free storage and memory. If the
+model fails to load, the screen shows guide search instead.
 
-## Run locally
+The public app runs in the browser. It gets the model from Hugging Face.
+The diary stays in IndexedDB without encryption. Anyone using the same browser
+profile may see it. Clearing site data can remove entries and the saved model.
+Each device and site has its own data. Use **Print / PDF** to keep a copy.
 
-From the project directory, check that Python 3.11+ and MySQL Server are on
-your PATH, then start the app.
+## Run FastAPI on a Mac
+
+Use Python 3.11 to 3.13, Node.js 22.12 or later, npm and a recent
+[llama-server](https://github.com/ggml-org/llama.cpp) on your PATH. The
+launcher can also use the binary in Ollama for Mac if it is present.
+
+Double-click **Sana AI.command** or run the following from this folder.
 
 ```sh
-python3 --version
-mysqld --version
-./Start.command
+./"Sana AI.command"
 ```
 
-Open [127.0.0.1:5080](http://127.0.0.1:5080) and keep the terminal open.
-If the port is busy, run `SANA_PORT=5081 ./Start.command` and use the URL
-printed in the terminal. Press Ctrl+C to stop the app and its MySQL process.
+The first run installs packages and downloads the model to
+`~/.sana-health/models`. Open [the local app](http://127.0.0.1:5387/).
+Leave the terminal open. Press Ctrl+C to stop both servers.
 
-The launcher keeps the virtual environment and database under `~/.sana-health`.
-Keep `data/` and `private.json` together when backing up this directory.
-Only one server can use it at a time.
+Ask Sana sends the question and language to FastAPI on this Mac. Qdrant
+finds matching guide text. The model can only return a sentence from that
+text. The app checks the reply and shows the source. No diary entries go
+to the model. If you enable the browser model, it handles questions locally.
+
+GitHub Pages serves static files. It does not run FastAPI. The public app
+uses a small search index in the browser and the optional local model.
+The Mac server listens on loopback only. Keep it private.
+
+## Original diary
+
+`Start.command` starts the Flask and MySQL diary on port 5080. It needs
+`mysqld` on your PATH. The original accounts and notes stay in MySQL.
+They do not sync with the new app. `Phone.command` is for testing the old
+diary over local HTTP with sample data only.
 
 ## Tests
 
-After the first launch, run the integration tests from the project directory.
-They start MySQL in a temporary directory with their own test accounts.
+After starting each version once, run these commands from the project folder.
 
 ```sh
+node portable/build.mjs
+~/.sana-health/ai-venv/bin/python -m unittest assistant.test_api -v
 ~/.sana-health/venv/bin/python -m unittest discover -s tests -v
 ```
 
-See the [repository map](FOLDER_STRUCTURE.md) for the request flow and the
-[development guide](FOLDER_GUIDE.md) for API examples and schema changes.
+See the [file map](FOLDER_STRUCTURE.md) and [developer notes](FOLDER_GUIDE.md).
 
-## Guide sources
+## Sources
 
-The short bilingual summaries link to NHS information on [stomach pain](https://www.nhs.uk/symptoms/stomach-ache/), [diarrhoea and vomiting](https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/), [constipation](https://www.nhs.uk/conditions/constipation/) and [heartburn](https://www.nhs.uk/conditions/heartburn-and-acid-reflux/). Search uses keywords and may miss important symptoms. External sources require internet access.
+The guide summaries draw on NHS pages about [stomach pain](https://www.nhs.uk/symptoms/stomach-ache/),
+[diarrhoea and vomiting](https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/),
+[constipation](https://www.nhs.uk/conditions/constipation/) and
+[heartburn](https://www.nhs.uk/conditions/heartburn-and-acid-reflux/).
+The model is [SmolLM2 360M Instruct](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF).

@@ -17,3 +17,8 @@ data/
 instance/
 backups/
 *.dump
+node_modules/
+portable/dist/
+portable/pages/
+portable/corpus.json
+*.gguf
