@@ -8,6 +8,9 @@ const localModel = ()=>import('../../model.js')
 export function showAssistant({t,en,warning,esc,icon}) {
   const app = document.getElementById('app')
   const server = document.documentElement.hasAttribute('data-server')
+  const cloud = document.documentElement.dataset.cloud
+  const endpoint = server ? './api/ask' : cloud ? cloud + '/api/ask' : ''
+  let online = Boolean(endpoint) && localStorage.getItem('sana.mode')==='online'
   const examples = [t('ရင်ပူရင် ညဘက် ဘာဂရုစိုက်ရမလဲ','What helps with heartburn at night?'),
     t('ဝမ်းချုပ်ရင် ဘာစားရမလဲ','What can I eat for constipation?'),
     t('ပျို့နေရင် ရေဘယ်လိုသောက်ရမလဲ','How can I drink water when nauseated?')]
@@ -17,13 +20,17 @@ export function showAssistant({t,en,warning,esc,icon}) {
       <h1>${t('Sana ကို မေးမယ်','Ask Sana')}</h1>
       <small>${t('လူကြီးများအတွက် အစာခြေကျန်းမာရေး လမ်းညွှန်','Digestive health information for adults')}</small></div></div>
       <article class="composer">
+        <div class="mode-switch" role="group" aria-label="AI mode">
+          <button id="online" ${endpoint?'':'disabled'}>Online</button>
+          <button id="offline">Offline</button>
+        </div>
+        <p id="privacy"></p>
         <form id="askForm">
           <label for="question">${t('ဘာမေးချင်လဲ။','What would you like to know?')}</label>
           <textarea id="question" rows="3" maxlength="240" required placeholder="${examples[0]}"></textarea>
           <div class="row"><small id="mode"></small><button class="primary">${t('မေးမယ်','Ask')}${icon('arrow')}</button></div>
         </form>
         <div class="samples">${examples.map((s,i)=>`<button data-sample="${i}">${s}</button>`).join('')}</div>
-        <small>${server?t('မေးခွန်းကို Sana server ဆီ ပို့ပါတယ်။ ကိုယ်ရေးအချက်အလက် မထည့်ပါနဲ့။','Questions go to the Sana server. Leave out personal details.'):t('မေးခွန်းနဲ့ မှတ်တမ်းတွေ ဒီစက်ထဲမှာပဲ ရှိပါတယ်။','Your questions and diary stay on this device.')}</small>
       </article>
       <div id="reply" role="status"></div>
     </div>
@@ -42,8 +49,20 @@ export function showAssistant({t,en,warning,esc,icon}) {
   const status = document.getElementById('modelStatus')
   const toggle = document.getElementById('model')
   const mode = document.getElementById('mode')
+  const on = document.getElementById('online')
+  const off = document.getElementById('offline')
+  const privacy = document.getElementById('privacy')
   const label = ()=> {
-    mode.textContent = active ? t('စက်ပေါ်က AI','On-device AI') : server ? 'Sana AI · FastAPI' : t('လမ်းညွှန် ရှာရန်','Guide search')
+    on.disabled = !endpoint || running || Boolean(loading)
+    off.disabled = running || Boolean(loading)
+    on.setAttribute('aria-pressed',String(online))
+    off.setAttribute('aria-pressed',String(!online))
+    privacy.textContent = online ?
+      t('မေးခွန်းနဲ့ ဘာသာစကားကိုသာ Sana server ဆီ ပို့ပါမယ်။ ကိုယ်ရေးအချက်အလက် မထည့်ပါနဲ့။ Model ဒေါင်းစရာ မလိုပါ။','Only your question and language go to the Sana server. Leave out personal details. No model download needed.') :
+      t('မေးခွန်းကို ဒီစက်မှာပဲ ရှာပါတယ်။ AI မရှိသေးရင် လမ်းညွှန်မှာ ရှာပေးမယ်။','Questions stay on this device. Guide search works without a model.')
+    if(!endpoint) privacy.textContent+=' '+t('Online server မချိတ်ရသေးပါ။','Online service is not connected.')
+    toggle.closest('article').hidden=online
+    mode.textContent = online ? 'Online · FastAPI' : active ? 'Offline · SmolLM2' : t('လမ်းညွှန် ရှာရန်','Guide search')
     toggle.textContent = active ? t('Model ဖျက်မယ်','Remove model') : loading ?
       (progress===100?t('ပြင်ဆင်နေပါတယ်…','Loading…'):t('ရပ်မယ်','Cancel')+' · '+progress+'%') :
       t('AI ဒေါင်းလုဒ်လုပ်ရန်','Download AI')
@@ -70,7 +89,7 @@ export function showAssistant({t,en,warning,esc,icon}) {
       window.dispatchEvent(new Event('sana-model'))
     }
   }
-  window.addEventListener('sana-model',label,{once:true})
+  if(loading || running) window.addEventListener('sana-model',label,{once:true})
   toggle.onclick=async()=>{
     if(loading) {controller.abort();return}
     status.textContent=''
@@ -81,9 +100,28 @@ export function showAssistant({t,en,warning,esc,icon}) {
       label()
     } else await enable()
   }
-  if(!active&&!loading&&'caches' in window) localModel().then(m=>m.saved()).then(saved=>{
-    if(saved && form.isConnected && !active) enable()
-  }).catch(()=>{})
+  function resume() {
+    if(online || active || loading || !('caches' in window)) return
+    localModel().then(m=>m.saved()).then(saved=>{
+      if(saved && form.isConnected && !active && !online && !running) enable()
+    }).catch(()=>{})
+  }
+  function selectMode(value) {
+    if(running || loading || online===value) return
+    online=value
+    localStorage.setItem('sana.mode',online?'online':'offline')
+    result.replaceChildren()
+    q.value=''
+    label()
+    if(online && active) {
+      active=false
+      engine.unload().catch(()=>{})
+    }
+    resume()
+  }
+  on.onclick=()=>selectMode(true)
+  off.onclick=()=>selectMode(false)
+  resume()
   for (const b of app.querySelectorAll('[data-sample]')) b.onclick=()=>{
     q.value=examples[b.dataset.sample]
     q.focus()
@@ -108,15 +146,16 @@ export function showAssistant({t,en,warning,esc,icon}) {
     const language=en?'en':'my'
     let selected=found.matches[0], source=t('လမ်းညွှန်','Guide search')
     try {
-      if(active) {
+      if(!online && active) {
         selected=await engine.answer(text,found.matches)
         source='SmolLM2 · '+t('ဒီစက်ပေါ်မှာ','On device')
-      } else if(server) {
-        const res=await fetch('./api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({question:text,language}),signal:AbortSignal.timeout(50000)})
+      } else if(online && endpoint) {
+        result.textContent=t('Server နိုးလာဖို့ တစ်မိနစ်ခန့် ကြာနိုင်ပါတယ်။','The free server may take a minute to wake up.')
+        const res=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({question:text,language}),signal:AbortSignal.timeout(95000)})
         if(!res.ok) throw Error('offline')
         const row=await res.json()
-        const verified=passages.find(p=>p.id===row.id && p[language]===row.answer && p.url===row.source)
+        const verified=found.matches.find(p=>p.id===row.id && p[language]===row.answer && p.url===row.source)
         if(!verified || row.kind!=='rag') throw Error('unverified')
         selected=verified
         source='Sana AI · Qdrant + LLM'
