@@ -130,6 +130,7 @@ def change_entry(item):
             cur.execute("UPDATE entries SET symptom=%s,severity=%s,occurred_at=%s,note=%s "
                         "WHERE id=%s AND user_id=%s", (*fields(), item, uid))
             if not cur.rowcount:
+                # MySQL also reports zero changed rows when the submitted values are unchanged.
                 cur.execute("SELECT 1 FROM entries WHERE id=%s AND user_id=%s", (item, uid))
                 if not cur.fetchone():
                     abort(404)

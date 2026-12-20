@@ -1,4 +1,4 @@
-"""Run a private, socket-only MySQL instance. Never touch the system database."""
+"""Run a socket-only MySQL instance for the lifetime of the server."""
 import fcntl
 import json
 import os
