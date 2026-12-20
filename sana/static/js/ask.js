@@ -3,7 +3,7 @@ import {topics} from './guides.js'
 
 let engine, loading, active=false, running=false, controller
 let progress = 0, modelName='', failure='', parts=0, total=0, checking=false, unknown=false
-const localModel = ()=>import('../../model.js')
+const localModel = ()=>import('../../model.js?v=529c780d')
 
 export function showAssistant({t,en,warning,esc,icon}) {
   const app = document.getElementById('app')
@@ -124,6 +124,7 @@ export function showAssistant({t,en,warning,esc,icon}) {
         unsupported:t('နောက်ဆုံးထွက် Safari သို့မဟုတ် Chrome မှာ HTTPS နဲ့ဖွင့်ပါ။','Use an updated Safari or Chrome over HTTPS.')
       }
       failure=e.name==='AbortError'?t('ရပ်ထားပါတယ်။ ပြန်နှိပ်ပြီး ဆက်ဒေါင်းပါ။','Paused. Resume when ready.'):messages[e.message]||t('AI ကို ဖွင့်မရပါ။ လမ်းညွှန်ကို သုံးနိုင်ပါတယ်။','Could not start AI. Guides are still available.')
+      if(e.detail) failure+=' ['+e.detail+']'
     } finally {
       loading=null
       label()

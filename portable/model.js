@@ -165,17 +165,29 @@ export async function start(progress, signal, file, allowDownload=true) {
   const [model,name]=await prepare(progress,signal,file,allowDownload)
   if(signal.aborted) throw new DOMException('Cancelled','AbortError')
   progress(100)
-  let engine
+  let engine,wasmUrl
+  let stage='wasm'
   try {
-    engine = new Wllama({'single-thread/wllama.wasm':new URL('./wllama.wasm', location.href).href},
+    // Read the cached engine here so the worker can start without a network.
+    const response=await fetch(new URL('./wllama.wasm?v=529c780d',import.meta.url))
+    if(!response.ok) throw Error('Missing engine')
+    const bytes=await response.arrayBuffer()
+    if(!WebAssembly.validate(bytes)) throw Error('Invalid WebAssembly.Module')
+    wasmUrl=URL.createObjectURL(new Blob([bytes],{type:'application/wasm'}))
+    stage='worker'
+    engine = new Wllama({'single-thread/wllama.wasm':wasmUrl},
       {logger:{debug(){}, log(){}, warn(){}, error(){}}})
+    stage='load'
     await engine.loadModel([modelStream(model)], {n_threads:1, n_ctx:768, n_batch:64})
     llm = engine
     return name
   } catch(error) {
     if(engine) await engine.exit().catch(()=>{})
-    if(/Memory64|WebAssembly.Module|CompileError/i.test(String(error))) throw Error('wasm')
-    throw Error('runtime')
+    const detail=String(error?.message || error).replace(/https?:\/\/\S+|blob:\S+/g,'').slice(0,200)
+    const code=stage==='wasm' || /Memory64|WebAssembly.Module|CompileError/i.test(detail) ? 'wasm' : 'runtime'
+    throw Object.assign(Error(code),{detail:stage+' · '+detail})
+  } finally {
+    if(wasmUrl) URL.revokeObjectURL(wasmUrl)
   }
 }
 

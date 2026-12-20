@@ -1,6 +1,14 @@
-self.addEventListener('install', event => event.waitUntil(
-  caches.open(version).then(cache => cache.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:"reload"})))).then(()=>self.skipWaiting())
-))
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(version)
+  await Promise.all(assets.map(async path=>{
+    const url=new URL(path,self.registration.scope)
+    url.searchParams.set('build',version)
+    const response=await fetch(url,{cache:'reload'})
+    if(!response.ok) throw Error('Could not update '+path)
+    await cache.put(path,response)
+  }))
+  await self.skipWaiting()
+})()))
 self.addEventListener('activate', event => event.waitUntil((async()=>{
   for(const name of await caches.keys())
     if(name.startsWith('sana-shell-') && name!==version) await caches.delete(name)
