@@ -18,7 +18,8 @@ if (portableOnly && cloud) {
   if (!/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(cloud)) throw Error('Invalid Render URL')
   writeFileSync(out+'/index.html',readFileSync('index.html','utf8').replace('data-portable',`data-portable data-cloud="${cloud}"`))
 }
-const files = readdirSync(out,{recursive:true,withFileTypes:true}).filter(f=>f.isFile()&&!f.parentPath.endsWith('/weights-v1')&&f.name!=='sw.js').map(f=>f.parentPath.slice(out.length+1)+(f.parentPath===out?'':'/')+f.name).sort()
+if (portableOnly) copyFileSync('update.html', out+'/update.html')
+const files = readdirSync(out,{recursive:true,withFileTypes:true}).filter(f=>f.isFile()&&!f.parentPath.endsWith('/weights-v1')&&f.name!=='sw.js'&&f.name!=='update.html').map(f=>f.parentPath.slice(out.length+1)+(f.parentPath===out?'':'/')+f.name).sort()
 const worker = readFileSync('worker.js','utf8')
 const hash = createHash('sha256').update(worker)
 for(const f of files) hash.update(f).update(readFileSync(out+'/'+f))
