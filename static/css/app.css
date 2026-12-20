@@ -184,3 +184,10 @@ fieldset input:focus-visible+span{outline:2px solid orange}
 .mode-switch button{flex:1}
 .mode-switch button[aria-pressed=true]{background:var(--green);color:white}
 #privacy{font-size:14px;color:var(--muted);margin:14px 0 18px}
+
+#modelState,#modelInfo,#modelStatus{display:block;margin-top:8px}
+#modelState[data-saved="true"]{color:var(--green)}
+#modelSettings{margin-top:16px;font-size:14px;color:var(--muted)}
+#modelSettings summary{cursor:pointer}
+#resetModel{margin-top:8px;color:#983a30;background:transparent}
+#model[hidden],#modelSettings[hidden]{display:none}
