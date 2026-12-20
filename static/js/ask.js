@@ -119,6 +119,7 @@ export function showAssistant({t,en,warning,esc,icon}) {
         storage:t('သိမ်းရန် နေရာလွတ်နဲ့ browser ခွင့်ပြုချက်ကို စစ်ပါ။','Check free space and browser storage permissions.'),
         integrity:t('ဖိုင်မပြည့်စုံပါ။ ပြန်နှိပ်ပြီး ဆက်ဒေါင်းပါ။','The file is incomplete. Resume to repair it.'),
         network:t('လိုင်းပြတ်သွားပါတယ်။ အင်တာနက်စစ်ပြီး ဆက်ဒေါင်းပါ။','Download interrupted. Reconnect and resume the download.'),
+        wasm:t('ဒီ browser မှာ AI ဖွင့်မရပါ။ Model မဖျက်ပါနဲ့။ Sana နဲ့ browser ကို အပ်ဒိတ်လုပ်ပါ။','This browser cannot run the AI engine. Keep the model and update Sana and your browser.'),
         runtime:t('AI မဖွင့်နိုင်သေးပါ။ ထပ်ဒေါင်းစရာ မလိုပါ။ တခြား tab တွေပိတ်ပြီး AI ပြန်ဖွင့်ပါ။','AI could not start. Close other tabs and retry. No download needed.'),
         unsupported:t('နောက်ဆုံးထွက် Safari သို့မဟုတ် Chrome မှာ HTTPS နဲ့ဖွင့်ပါ။','Use an updated Safari or Chrome over HTTPS.')
       }

@@ -1,4 +1,4 @@
-const version = "sana-shell-b2845006ac8b42b2"
+const version = "sana-shell-26fe6ab688699a93"
 const assets = ["180.png","192.png","512.png","index.html","manifest.webmanifest","model.js","static/css/app.css","static/img/journal.svg","static/img/mark.svg","static/js/app.js","static/js/ask.js","static/js/client.js","static/js/device.js","static/js/guides.js","static/js/icons.js","static/js/retrieve.js","wllama-license.txt","wllama.wasm"]
 self.addEventListener('install', event => event.waitUntil(
   caches.open(version).then(cache => cache.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:"reload"})))).then(()=>self.skipWaiting())
